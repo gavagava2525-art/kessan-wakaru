@@ -60,3 +60,36 @@ export const AnalysisSchema = z.object({
 });
 
 export type Analysis = z.infer<typeof AnalysisSchema>;
+
+// 2社をくらべたときの解説の形。
+export const CompareSchema = z.object({
+  headline: z.string().describe("2社のちがいを一言で。中学生が読んでわかる50字程度の文"),
+  analogy: z
+    .string()
+    .describe("2社のちがいを身近なもの（部活、お店、クラスなど）にたとえた説明。150字程度"),
+  categories: z
+    .array(
+      z.object({
+        name: z.enum(["稼ぐ力", "安全性", "成長性", "お金の流れ"]),
+        winner: z.enum(["A", "B", "引き分け"]),
+        reason: z.string().describe("そう判断した理由。両社の数字を1つずつ入れて、やさしい言葉で"),
+      }),
+    )
+    .describe("4項目すべてを必ず入れる"),
+  differences: z
+    .array(
+      z.object({
+        topic: z.string().describe("くらべる観点（例: もうけ方、お金の使い方）"),
+        a: z.string().describe("A社の場合"),
+        b: z.string().describe("B社の場合"),
+      }),
+    )
+    .describe("大きなちがい 3〜5個"),
+  a_learns: z.array(z.string()).describe("A社がB社から学べること 2〜3個"),
+  b_learns: z.array(z.string()).describe("B社がA社から学べること 2〜3個"),
+  caution: z
+    .string()
+    .describe("くらべるときの注意（業種や会社の大きさ、決算の時期がちがう等）。なければ空文字"),
+});
+
+export type Comparison = z.infer<typeof CompareSchema>;

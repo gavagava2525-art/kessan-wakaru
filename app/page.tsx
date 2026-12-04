@@ -1,16 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
-import type { Analysis } from "../lib/schema";
-import { SAMPLE } from "../lib/sample";
+import { useEffect, useState } from "react";
+import type { Analysis, Comparison } from "../lib/schema";
+import { SAMPLE, SAMPLE_B, SAMPLE_COMPARISON } from "../lib/sample";
+import { AnalysisView } from "../components/AnalysisView";
+import { CompareView } from "../components/CompareView";
+import { DropZone } from "../components/DropZone";
 
-type State =
-  | { kind: "idle" }
-  | { kind: "loading"; fileName: string }
-  | { kind: "error"; message: string }
-  | { kind: "done"; analysis: Analysis };
+type Mode = "single" | "compare";
 
-const ACCEPT = ".pdf,.xlsx,.xls,.csv,.txt,.png,.jpg,.jpeg,.webp";
+type View =
+  | { kind: "input" }
+  | { kind: "single"; analysis: Analysis }
+  | { kind: "compare"; a: Analysis; b: Analysis; comparison: Comparison };
 
 const STEPS = [
   "決算書を読んでいます…",
@@ -20,107 +22,206 @@ const STEPS = [
   "これからの打ち手を考えています…",
 ];
 
-export default function Home() {
-  const [state, setState] = useState<State>({ kind: "idle" });
-  const [dragOver, setDragOver] = useState(false);
-  const [step, setStep] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
+class FriendlyError extends Error {}
 
-  async function analyze(file: File) {
-    setState({ kind: "loading", fileName: file.name });
+async function postJson<T>(url: string, init: RequestInit, key: string): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, init);
+  } catch {
+    throw new FriendlyError("通信できませんでした。インターネット接続を確かめてください。");
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.[key]) {
+    throw new FriendlyError(data?.error ?? "うまく解説できませんでした。");
+  }
+  return data[key] as T;
+}
+
+function analyzeFile(file: File) {
+  const body = new FormData();
+  body.append("file", file);
+  return postJson<Analysis>("/api/analyze", { method: "POST", body }, "analysis");
+}
+
+function compareAnalyses(a: Analysis, b: Analysis) {
+  return postJson<Comparison>(
+    "/api/compare",
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ a, b }) },
+    "comparison",
+  );
+}
+
+export default function Home() {
+  const [mode, setMode] = useState<Mode>("single");
+  const [view, setView] = useState<View>({ kind: "input" });
+  const [busy, setBusy] = useState<string | null>(null);
+  const [step, setStep] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [fileA, setFileA] = useState<File | null>(null);
+  const [fileB, setFileB] = useState<File | null>(null);
+
+  // 解説中は数秒ごとに「いま何をしているか」の表示を進める
+  useEffect(() => {
+    if (!busy) return;
     setStep(0);
-    const timer = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 9000);
+    const t = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 9000);
+    return () => clearInterval(t);
+  }, [busy]);
+
+  async function run(label: string, task: () => Promise<View>) {
+    setBusy(label);
+    setError(null);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/analyze", { method: "POST", body });
-      const data = await res.json().catch(() => ({ error: "サーバーから正しい返事がありませんでした。" }));
-      if (!res.ok || !data.analysis) {
-        setState({ kind: "error", message: data.error ?? "うまく解説できませんでした。" });
-      } else {
-        setState({ kind: "done", analysis: data.analysis });
-      }
-    } catch {
-      setState({ kind: "error", message: "通信できませんでした。インターネット接続を確かめてください。" });
+      setView(await task());
+      window.scrollTo({ top: 0 });
+    } catch (e) {
+      setError(e instanceof FriendlyError ? e.message : "予期しないエラーが起きました。");
     } finally {
-      clearInterval(timer);
+      setBusy(null);
     }
   }
 
-  function onFiles(files: FileList | null) {
-    const f = files?.[0];
-    if (f) analyze(f);
+  function analyzeSingle(file: File) {
+    run(file.name, async () => ({ kind: "single", analysis: await analyzeFile(file) }));
   }
+
+  function analyzeCompare() {
+    if (!fileA || !fileB) return;
+    run("compare", async () => {
+      const [a, b] = await Promise.all([analyzeFile(fileA), analyzeFile(fileB)]);
+      setBusy("comparing");
+      const comparison = await compareAnalyses(a, b);
+      return { kind: "compare", a, b, comparison };
+    });
+  }
+
+  function savePdf() {
+    // 印刷ダイアログで「PDFに保存」を選ぶと、ファイル名にこのタイトルが使われる
+    const original = document.title;
+    const name =
+      view.kind === "single"
+        ? view.analysis.company_name
+        : view.kind === "compare"
+          ? `${view.a.company_name}と${view.b.company_name}の比較`
+          : "";
+    document.title = `けっさんワカル_${name}`;
+    // 閉じた項目もPDFに入るように、すべて開いておく
+    document.querySelectorAll("details").forEach((d) => (d.open = true));
+    window.print();
+    document.title = original;
+  }
+
+  function reset() {
+    setView({ kind: "input" });
+    setError(null);
+  }
+
+  const busyTitle =
+    busy === "comparing" ? "2社をくらべています…" : busy === "compare" ? `2社の${STEPS[step]}` : STEPS[step];
+  const busySub =
+    busy === "compare" || busy === "comparing" ? "2社分なので、2〜3分ほどかかります。" : `「${busy}」を解説中。1〜2分ほどかかります。`;
 
   return (
     <main>
-      <header className="hero">
+      <header className={`hero ${view.kind !== "input" ? "small" : ""}`}>
         <div className="logo">📊 けっさんワカル</div>
-        <h1>
-          決算書を、<span className="mark">中学生にもわかる言葉</span>で。
-        </h1>
-        <p className="lead">
-          ファイルをアップロードするだけ。会社の「今」と「これからやるべきこと」を、
-          たとえ話や点数でやさしく解説します。
-        </p>
+        {view.kind === "input" && (
+          <>
+            <h1>
+              決算書を、<span className="mark">中学生にもわかる言葉</span>で。
+            </h1>
+            <p className="lead">
+              ファイルをアップロードするだけ。会社の「今」と「これからやるべきこと」を、
+              たとえ話や点数でやさしく解説します。
+            </p>
+          </>
+        )}
       </header>
 
-      {state.kind !== "done" && (
+      {view.kind === "input" && (
         <section className="upload-wrap">
-          <div
-            className={`drop ${dragOver ? "over" : ""} ${state.kind === "loading" ? "busy" : ""}`}
-            onClick={() => state.kind !== "loading" && inputRef.current?.click()}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragOver(false);
-              if (state.kind !== "loading") onFiles(e.dataTransfer.files);
-            }}
-          >
-            <input
-              ref={inputRef}
-              type="file"
-              accept={ACCEPT}
-              hidden
-              onChange={(e) => {
-                onFiles(e.target.files);
-                e.target.value = "";
+          <div className="mode-switch" role="tablist">
+            <button
+              role="tab"
+              aria-selected={mode === "single"}
+              className={mode === "single" ? "on" : ""}
+              disabled={!!busy}
+              onClick={() => {
+                setMode("single");
+                setError(null);
               }}
-            />
-            {state.kind === "loading" ? (
-              <>
-                <div className="spinner" />
-                <p className="drop-title">{STEPS[step]}</p>
-                <p className="drop-sub">「{state.fileName}」を解説中。1〜2分ほどかかります。</p>
-              </>
-            ) : (
-              <>
-                <div className="drop-icon">📄</div>
-                <p className="drop-title">ここに決算書をドラッグ＆ドロップ</p>
-                <p className="drop-sub">またはクリックして選ぶ（PDF・Excel・CSV・画像 / 20MBまで）</p>
-              </>
-            )}
+            >
+              1社を解説する
+            </button>
+            <button
+              role="tab"
+              aria-selected={mode === "compare"}
+              className={mode === "compare" ? "on" : ""}
+              disabled={!!busy}
+              onClick={() => {
+                setMode("compare");
+                setError(null);
+              }}
+            >
+              2社をくらべる
+            </button>
           </div>
-          {state.kind === "error" && <p className="error">⚠️ {state.message}</p>}
-          {state.kind !== "loading" && (
-            <button className="link-btn" onClick={() => setState({ kind: "done", analysis: SAMPLE })}>
-              まずはサンプルの解説を見てみる →
+
+          {mode === "single" ? (
+            <DropZone busy={!!busy} busyTitle={busyTitle} busySub={busySub} onFile={analyzeSingle} />
+          ) : busy ? (
+            <DropZone busy busyTitle={busyTitle} busySub={busySub} onFile={() => {}} />
+          ) : (
+            <>
+              <div className="pair">
+                <DropZone compact label="A社" file={fileA} onFile={setFileA} />
+                <DropZone compact label="B社" file={fileB} onFile={setFileB} />
+              </div>
+              <button className="primary" disabled={!fileA || !fileB} onClick={analyzeCompare}>
+                {fileA && fileB ? "2社をくらべる" : "2社の決算書を選んでください"}
+              </button>
+            </>
+          )}
+
+          {error && <p className="error">⚠️ {error}</p>}
+
+          {!busy && (
+            <button
+              className="link-btn"
+              onClick={() =>
+                setView(
+                  mode === "single"
+                    ? { kind: "single", analysis: SAMPLE }
+                    : { kind: "compare", a: SAMPLE, b: SAMPLE_B, comparison: SAMPLE_COMPARISON },
+                )
+              }
+            >
+              まずはサンプルの{mode === "single" ? "解説" : "比較"}を見てみる →
             </button>
           )}
+
           <ul className="how">
             <li><b>1</b>決算書（決算短信・有価証券報告書など）を用意</li>
-            <li><b>2</b>アップロード</li>
-            <li><b>3</b>やさしい解説と打ち手が届く</li>
+            <li><b>2</b>アップロード（くらべるなら2社分）</li>
+            <li><b>3</b>やさしい解説と打ち手が届く。PDFで保存もできる</li>
           </ul>
         </section>
       )}
 
-      {state.kind === "done" && (
-        <Result analysis={state.analysis} onReset={() => setState({ kind: "idle" })} />
+      {view.kind !== "input" && (
+        <>
+          <div className="toolbar no-print">
+            <button className="ghost" onClick={reset}>← もどる</button>
+            <button className="primary small" onClick={savePdf}>📥 PDFで保存</button>
+          </div>
+          {view.kind === "single" && <AnalysisView analysis={view.analysis} />}
+          {view.kind === "compare" && <CompareView a={view.a} b={view.b} comparison={view.comparison} />}
+          <div className="center bottom-actions no-print">
+            <button className="primary" onClick={savePdf}>📥 PDFで保存</button>
+            <button className="ghost" onClick={reset}>別の決算書を解説する</button>
+          </div>
+        </>
       )}
 
       <footer>
@@ -128,133 +229,4 @@ export default function Home() {
       </footer>
     </main>
   );
-}
-
-function Result({ analysis: a, onReset }: { analysis: Analysis; onReset: () => void }) {
-  return (
-    <div className="result">
-      <section className="card summary">
-        <p className="eyebrow">{a.period}</p>
-        <h2>{a.company_name}</h2>
-        <p className="one-line">{a.one_line_summary}</p>
-        <div className="analogy">
-          <span className="tag">たとえるなら…</span>
-          <p>{a.analogy}</p>
-        </div>
-      </section>
-
-      <section>
-        <h3 className="section-title">🩺 会社の健康診断</h3>
-        <div className="scores">
-          {a.scores.map((s) => (
-            <div className="card score" key={s.name}>
-              <div className="score-head">
-                <span>{s.name}</span>
-                <span className="stars" aria-label={`5点中${s.score}点`}>
-                  {"★".repeat(clamp(s.score))}
-                  <span className="dim">{"★".repeat(5 - clamp(s.score))}</span>
-                </span>
-              </div>
-              <div className="bar">
-                <div className={`fill lv${clamp(s.score)}`} style={{ width: `${clamp(s.score) * 20}%` }} />
-              </div>
-              <p>{s.reason}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <h3 className="section-title">🔢 大事な数字</h3>
-        <div className="numbers">
-          {a.key_numbers.map((n) => (
-            <div className="card number" key={n.label}>
-              <p className="num-label">{n.label}</p>
-              <p className="num-value">
-                {n.value}
-                {n.change && <span className={`chg ${changeClass(n.change)}`}>{n.change}</span>}
-              </p>
-              <p className="num-meaning">{n.meaning}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <h3 className="section-title">📚 決算書を分解すると</h3>
-        {a.statements.map((s) => (
-          <details className="card statement" key={s.kind} open>
-            <summary>
-              <span className="st-nick">{s.nickname}</span>
-              <span className="st-kind">（{s.kind}）</span>
-            </summary>
-            <p>{s.explanation}</p>
-            <ul>
-              {s.points.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-          </details>
-        ))}
-      </section>
-
-      <section className="two-col">
-        <div className="card good">
-          <h3>👍 よいところ</h3>
-          <ul>{a.strengths.map((s) => <li key={s}>{s}</li>)}</ul>
-        </div>
-        <div className="card warn">
-          <h3>👀 気をつけたいところ</h3>
-          <ul>{a.concerns.map((s) => <li key={s}>{s}</li>)}</ul>
-        </div>
-      </section>
-
-      <section>
-        <h3 className="section-title">🚀 これからの打ち手</h3>
-        <ol className="actions">
-          {a.actions.map((x, i) => (
-            <li className="card action" key={x.title}>
-              <div className="action-head">
-                <span className="action-no">{i + 1}</span>
-                <span className="action-title">{x.title}</span>
-                <span className={`prio p${["すぐやる", "半年以内", "じっくり"].indexOf(x.priority)}`}>
-                  {x.priority}
-                </span>
-              </div>
-              <p><b>なぜ？</b> {x.why}</p>
-              <p><b>どうやる？</b> {x.how}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section>
-        <h3 className="section-title">📖 ことば辞典</h3>
-        <dl className="card glossary">
-          {a.glossary.map((g) => (
-            <div key={g.term}>
-              <dt>{g.term}</dt>
-              <dd>{g.meaning}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      {a.data_notes && <p className="notes">📝 {a.data_notes}</p>}
-
-      <div className="center">
-        <button className="primary" onClick={onReset}>別の決算書を解説する</button>
-      </div>
-    </div>
-  );
-}
-
-function clamp(n: number) {
-  return Math.max(1, Math.min(5, Math.round(n)));
-}
-
-function changeClass(c: string) {
-  if (/^[+＋]/.test(c) || c.includes("増")) return "up";
-  if (/^[-−▲△]/.test(c) || c.includes("減")) return "down";
-  return "";
 }

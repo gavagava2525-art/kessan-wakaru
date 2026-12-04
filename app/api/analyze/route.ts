@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import * as XLSX from "xlsx";
 import { AnalysisSchema } from "../../../lib/schema";
+import { MODEL, apiErrorResponse, json, missingKeyResponse } from "../../../lib/claude";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -64,14 +65,9 @@ async function toContentBlocks(file: File): Promise<Anthropic.Beta.BetaContentBl
 
 class UnsupportedFileError extends Error {}
 
-function json(body: unknown, status = 200) {
-  return Response.json(body, { status });
-}
-
 export async function POST(req: Request) {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return json({ error: "サーバーに ANTHROPIC_API_KEY が設定されていません。" }, 500);
-  }
+  const noKey = missingKeyResponse();
+  if (noKey) return noKey;
 
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
@@ -96,7 +92,7 @@ export async function POST(req: Request) {
 
   try {
     const response = await client.beta.messages.parse({
-      model: "claude-opus-5-5",
+      model: MODEL,
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
@@ -121,21 +117,6 @@ export async function POST(req: Request) {
     }
     return json({ analysis: response.parsed_output });
   } catch (error) {
-    if (error instanceof Anthropic.BadRequestError) {
-      console.error("Bad request:", error.message);
-      return json({ error: "資料をAIが読み込めませんでした（ページ数が多すぎる可能性があります）。" }, 400);
-    }
-    if (error instanceof Anthropic.AuthenticationError) {
-      return json({ error: "APIキーが正しくありません。" }, 500);
-    }
-    if (error instanceof Anthropic.RateLimitError) {
-      return json({ error: "混み合っています。少し待ってからもう一度お試しください。" }, 429);
-    }
-    if (error instanceof Anthropic.APIError) {
-      console.error("API error:", error.status, error.message);
-      return json({ error: "AIとの通信でエラーが起きました。" }, 502);
-    }
-    console.error(error);
-    return json({ error: "予期しないエラーが起きました。" }, 500);
+    return apiErrorResponse(error);
   }
 }
