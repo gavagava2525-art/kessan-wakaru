@@ -1,7 +1,8 @@
-import type { Analysis } from "../lib/schema";
+import type { Analysis, Invest } from "../lib/schema";
+import { InvestPanel } from "./InvestPanel";
 
 // 1社分の解説を表示する。
-export function AnalysisView({ analysis: a }: { analysis: Analysis }) {
+export function AnalysisView({ analysis: a, invest }: { analysis: Analysis; invest?: Invest }) {
   return (
     <div className="result">
       <section className="card summary">
@@ -95,6 +96,8 @@ export function AnalysisView({ analysis: a }: { analysis: Analysis }) {
           ))}
         </ol>
       </section>
+
+      <InvestPanel key={a.company_name} analysis={a} initial={invest} />
 
       <section>
         <h3 className="section-title">📖 ことば辞典</h3>

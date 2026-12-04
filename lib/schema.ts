@@ -93,3 +93,16 @@ export const CompareSchema = z.object({
 });
 
 export type Comparison = z.infer<typeof CompareSchema>;
+
+// 「この会社に投資してもいい？」の解説の形。
+export const InvestSchema = z.object({
+  verdict: z.enum(["前向きに検討できる", "慎重に検討", "今は見送りが無難"]),
+  verdict_reason: z.string().describe("そう考えた理由。決算書の数字を2つ以上入れて、100字程度"),
+  plus: z.array(z.string()).describe("投資するうえでの魅力 2〜4個"),
+  minus: z.array(z.string()).describe("投資するうえでのリスク・心配 2〜4個"),
+  valuation: z.string().describe("株価から見た割安・割高の目安。株価がわからなければその旨"),
+  check_next: z.array(z.string()).describe("投資する前に、決算書以外で確かめたいこと 3〜5個"),
+  fit: z.string().describe("どんな考え方の人に向いている会社か。50字程度"),
+});
+
+export type Invest = z.infer<typeof InvestSchema>;

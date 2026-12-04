@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>けっさんワカル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: やさしい先生。中学生に話しかける、明るくはっきりした口調
+IDEA: 学校でもらう「成績表」と「健康診断票」。会社の決算書を通知表のように返す
+PICTURE: 置いた決算書がそのまま主役。結果は★の通知表・数字カード・打ち手リスト
+COLOUR and TYPE: みかん色 #ff7a45 を主、ノートの青 #2f6fde を補助、白い紙。見出しは Zen Maru Gothic
+LAYOUT: 1段組み・最大 920px。カードは自動で折り返し、600px以下で縦一列
+*/
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbf8f3,#16130f);--card:light-dark(#fff,#221e19);--ink:light-dark(#1f2933,#f2ede6);
+  --sub:light-dark(#5b6672,#b5ada2);--line:light-dark(#e8e2d8,#3a342c);--soft:light-dark(#f1ece4,#2c2721);
+  --accent:#ff7a45;--accent-ink:light-dark(#d85a24,#ff9a6e);--accent-soft:light-dark(#fff1ea,#3a2418);
+  --blue:light-dark(#2f6fde,#7aa7ff);--blue-soft:light-dark(#eaf1fd,#1b2740);
+  --green:light-dark(#1f9d6b,#4cc995);--green-soft:light-dark(#e9f7f0,#16291f);
+  --amber:light-dark(#b86f00,#f0b44c);--amber-soft:light-dark(#fff6e0,#33280f);
+  --red:light-dark(#d64545,#ff7b7b);--red-soft:light-dark(#fdecec,#3a1c1c);--gold:#f5a623}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,.logo,.one-line,.drop-title,.num-value{font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 18px 56px}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.hidden{display:none!important}
+
+.hero{text-align:center;padding:12px 0 4px}
+.logo{font-weight:900;font-size:19px;color:var(--accent-ink)}
+.hero h1{font-size:clamp(28px,5.4vw,46px);line-height:1.25;margin:12px 0 10px;text-wrap:balance;font-weight:900}
+.mark{background:linear-gradient(transparent 62%,light-dark(#ffd8c4,#6a3418) 62%)}
+.lead{color:var(--sub);max-width:600px;margin:0 auto}
+.hero.small{text-align:left;padding:0}
+
+.wrap{margin-top:24px;text-align:center}
+.switch,.tabs{display:inline-flex;background:var(--soft);border-radius:999px;padding:4px;margin-bottom:18px;gap:2px}
+.switch button,.tabs button{border:0;background:none;color:var(--sub);font-weight:700;padding:9px 22px;border-radius:999px;min-height:44px}
+.switch button.on,.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-bottom:16px}
+.drop{position:relative;border:3px dashed light-dark(#f2b89c,#7a4a33);background:var(--card);border-radius:24px;padding:46px 20px;cursor:pointer;transition:background .15s,border-color .15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop.has{border-style:solid;border-color:var(--green);background:var(--green-soft)}
+.drop.compact{padding:38px 14px 26px}
+.drop-icon{font-size:44px;line-height:1.2}
+.drop-title{font-size:20px;font-weight:700;margin:8px 0 0;overflow-wrap:anywhere}
+.drop.compact .drop-title{font-size:16px}
+.drop-sub{color:var(--sub);margin:4px 0 0;font-size:14px}
+.chip{position:absolute;top:12px;left:14px;font-weight:800;font-size:14px;padding:2px 12px;border-radius:99px;color:#fff;background:var(--blue)}
+.chip.b{background:var(--accent)}
+.busy{background:var(--card);border:3px solid var(--accent);border-radius:24px;padding:40px 20px}
+.spinner{width:44px;height:44px;margin:0 auto;border:5px solid var(--accent-soft);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+.err{color:var(--red);font-weight:700;margin:14px 0 0}
+.note-warn{background:var(--amber-soft);color:var(--ink);border-radius:14px;padding:12px 16px;margin:0 0 16px;font-size:14px;text-align:left}
+.link{display:block;margin:14px auto 0;background:none;border:0;color:var(--blue);font-weight:700;min-height:44px}
+.link:hover{text-decoration:underline}
+.primary{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:12px 30px;font-weight:800;min-height:44px}
+.primary:hover{filter:brightness(1.05)}
+.primary:disabled{background:light-dark(#d9d3c9,#4a443c);cursor:default;filter:none}
+.ghost{background:none;border:1px solid var(--line);border-radius:999px;padding:8px 20px;font-weight:700;color:var(--sub);min-height:44px}
+.ghost:hover{background:var(--card)}
+.how{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;text-align:left}
+.how li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:14px}
+.how b{display:inline-grid;place-items:center;width:26px;height:26px;margin-right:8px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px}
+
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.toolbar .right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.status{font-size:13px;color:var(--sub)}
+.result{display:grid;gap:30px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 22px}
+.st{font-size:22px;margin:0 0 12px}
+.summary{border:2px solid var(--accent)}
+.eyebrow{color:var(--sub);font-size:13px;margin:0}
+.summary h2{margin:2px 0 6px;font-size:24px;line-height:1.4}
+.one-line{font-size:20px;font-weight:700;margin:0 0 14px;line-height:1.55}
+.analogy{background:var(--accent-soft);border-radius:14px;padding:14px 16px}
+.analogy p{margin:6px 0 0}
+.tag{background:var(--accent);color:#fff;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.grid.wide{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.score-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 8px;font-weight:800;font-size:17px;white-space:nowrap}
+.stars{color:var(--gold);letter-spacing:1px;white-space:nowrap}
+.stars i{font-style:normal;color:light-dark(#e3ddd2,#4a433a)}
+.bar{height:8px;background:var(--soft);border-radius:99px;margin:8px 0;overflow:hidden}
+.bar div{height:100%;border-radius:99px}
+.lv1,.lv2{background:var(--red)}.lv3{background:var(--gold)}.lv4,.lv5{background:var(--green)}
+.score p,.num-meaning{margin:0;font-size:14px;color:var(--sub)}
+.num-label{margin:0;color:var(--sub);font-weight:700;font-size:14px}
+.num-value{margin:2px 0 6px;font-size:clamp(22px,4vw,26px);font-weight:900;font-variant-numeric:tabular-nums}
+.chg{font-size:13px;margin-left:8px;padding:1px 8px;border-radius:99px;background:var(--soft);vertical-align:middle;white-space:nowrap;font-family:inherit}
+.chg.up{background:var(--green-soft);color:var(--green)}.chg.down{background:var(--red-soft);color:var(--red)}
+.stmt{margin-bottom:12px}
+.stmt h4{margin:0;font-size:18px}
+.stmt h4 small{color:var(--sub);font-weight:400;font-size:14px}
+.stmt p{margin:8px 0}
+ul,ol{padding-left:1.2em;margin:0}
+li{margin:3px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.two h3{margin:0 0 8px;font-size:17px}
+.good{background:var(--green-soft);border-color:transparent}
+.warn{background:var(--amber-soft);border-color:transparent}
+.acts{list-style:none;padding:0;display:grid;gap:12px}
+.act-head{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.no{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;flex:none}
+.act-title{font-size:18px;font-weight:800;flex:1}
+.prio{font-size:13px;font-weight:700;padding:2px 12px;border-radius:99px;white-space:nowrap}
+.p0{background:var(--red-soft);color:var(--red)}.p1{background:var(--amber-soft);color:var(--amber)}.p2{background:var(--blue-soft);color:var(--blue)}
+.act p{margin:4px 0}
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px 24px;margin:0}
+.gloss dt{font-weight:800}.gloss dd{margin:0;color:var(--sub);font-size:14px}
+.notes{color:var(--sub);font-size:14px;margin:0}
+
+.invest{border:2px solid var(--blue);background:linear-gradient(var(--blue-soft),var(--card) 140px)}
+.invest h3{margin:0 0 4px;font-size:21px}
+.invest .lead2{margin:0 0 14px;color:var(--sub);font-size:14px}
+.inv-form{display:flex;gap:8px;flex-wrap:wrap}
+.inv-form input{flex:1 1 260px;font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.verdict{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 12px}
+.signal{display:flex;gap:6px;background:light-dark(#2b2f36,#0d0f12);padding:8px 10px;border-radius:999px}
+.signal span{width:22px;height:22px;border-radius:50%;background:#4a4f57}
+.signal .on.g{background:#33c27f;box-shadow:0 0 10px #33c27f}.signal .on.y{background:#f5b82e;box-shadow:0 0 10px #f5b82e}.signal .on.r{background:#ef5350;box-shadow:0 0 10px #ef5350}
+.verdict b{font-family:"Zen Maru Gothic",sans-serif;font-size:22px}
+.valuation{background:var(--soft);border-radius:14px;padding:12px 16px;margin:12px 0}
+.valuation p{margin:4px 0 0}
+.disclaimer{font-size:13px;color:var(--sub);border-top:1px dashed var(--line);padding-top:10px;margin:14px 0 0}
+
+.vs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
+.co{font-weight:800;font-size:17px;padding:4px 14px;border-radius:12px}
+.co-a{background:var(--blue-soft);color:var(--blue)}.co-b{background:var(--accent-soft);color:var(--accent-ink)}
+.vs-mark{font-weight:900;color:var(--sub)}
+.tw{padding:6px 12px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child th,tr:last-child td{border-bottom:0}
+thead th{font-size:13px;color:var(--sub)}
+tbody th{white-space:nowrap}
+.ca{color:var(--blue)!important}.cb{color:var(--accent-ink)!important}
+td.win{background:light-dark(#fff9e6,#2f2812)}
+.crown{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;background:var(--gold);color:#fff;padding:0 8px;border-radius:99px}
+.draw{display:inline-block;margin-right:6px;font-size:12px;font-weight:800;background:var(--soft);padding:0 8px;border-radius:99px}
+.bt-a{border-top:5px solid var(--blue)}.bt-b{border-top:5px solid var(--accent)}
+.nl h4{margin:0 0 8px;font-size:16px}
+.nl dl{margin:0}
+.nl dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.nl dl div:last-child{border-bottom:0}
+.nl dt{color:var(--sub)}.nl dd{margin:0;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.nl small{font-weight:400;color:var(--sub)}
+.tabs{display:flex;border-radius:16px;flex-wrap:wrap}
+.tabs button{flex:1;border-radius:12px}
+.panel.off{display:none}
+.bottom{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:30px}
+footer{margin-top:44px;color:var(--sub);font-size:12px;text-align:center}
+
+/* PDFに書き出すあいだだけ: 明るい配色・固定幅・すべてのタブを表示 */
+.pdf-mode{color-scheme:light;width:820px;background:#fff;padding:8px}
+.pdf-mode .panel.off{display:block}
+.pdf-mode .no-pdf{display:none!important}
+.pdf-only{display:none}
+.pdf-mode .pdf-only{display:block}
+
+@media (max-width:600px){
+  main{padding:20px 14px 48px}
+  table{font-size:13px}
+  .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+  .stack th,.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em;text-align:start;white-space:normal}
+  .stack th{padding-inline-start:0}
+  .stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;color:var(--sub);font-size:12px}
+  .switch button{padding:9px 14px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero" id="hero">
+    <div class="logo">📊 けっさんワカル</div>
+    <div id="heroText">
+      <h1>決算書を、<span class="mark">中学生にもわかる言葉</span>で。</h1>
+      <p class="lead">ファイルを置くだけ。会社の「今」と「これからやるべきこと」、そして「投資するならどう見る？」まで、たとえ話や点数でやさしく解説します。</p>
+    </div>
+  </header>
+
+  <section class="wrap" id="input">
+    <p class="note-warn hidden" id="noClaude">このページは claude.ai の中で開くと、決算書の解説ができます（解説にはあなたの Claude の利用枠を使います）。今はサンプルだけ見られます。</p>
+    <div class="switch" role="tablist">
+      <button role="tab" class="on" data-act="mode" data-mode="single">1社を解説する</button>
+      <button role="tab" data-act="mode" data-mode="compare">2社をくらべる</button>
+    </div>
+    <div id="dropArea"></div>
+    <p class="err hidden" id="err" role="alert"></p>
+    <button class="link" data-act="sample" id="sampleBtn">まずはサンプルの解説を見てみる →</button>
+    <ul class="how">
+      <li><b>1</b>決算書（決算短信・有価証券報告書など）を用意。PDF・Excel・CSV・画像に対応</li>
+      <li><b>2</b>ここに置く（くらべるなら2社分）</li>
+      <li><b>3</b>やさしい解説と打ち手、投資目線のチェックが届く。PDFで保存もできる</li>
+    </ul>
+  </section>
+
+  <section id="out" class="hidden"></section>
+
+  <footer>この解説はAIが作ったもので、まちがいをふくむことがあります。投資の判断は、元の決算書や最新の株価、専門家の意見も確かめたうえで、ご自身の責任で行ってください。</footer>
+</main>
+<input type="file" id="picker" accept=".pdf,.xlsx,.xls,.csv,.txt,.png,.jpg,.jpeg,.webp" hidden>
+<script type="application/json" id="samples">__SAMPLES__</script>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const h = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const arr = (x) => (Array.isArray(x) ? x : []);
+const SAMPLES = JSON.parse($("#samples").textContent);
+
+const CDN = "https://cdnjs.cloudflare.com/ajax/libs/";
+const LIB = {
+  pdf: CDN + "pdf.js/3.11.174/pdf.min.js",
+  pdfWorker: CDN + "pdf.js/3.11.174/pdf.worker.min.js",
+  xlsx: CDN + "xlsx/0.18.5/xlsx.full.min.js",
+  h2c: CDN + "html2canvas/1.4.1/html2canvas.min.js",
+  jspdf: CDN + "jspdf/2.5.1/jspdf.umd.min.js",
+};
+const scripts = {};
+function loadScript(url) {
+  return (scripts[url] ??= new Promise((ok, ng) => {
+    const s = document.createElement("script");
+    s.src = url;
+    s.onload = ok;
+    s.onerror = () => { delete scripts[url]; ng(new Friendly("読み込みに必要な部品を取得できませんでした。通信状況を確かめてください。")); };
+    document.head.append(s);
+  }));
+}
+
+class Friendly extends Error {}
+
+// ---------- 状態 ----------
+const S = {
+  mode: "single",
+  files: { A: null, B: null },
+  view: null, // {kind:"single", a} | {kind:"compare", a, b, c}
+  invest: {}, // key -> 結果
+  investBusy: {},
+  tab: "A",
+  busy: null, // {title, sub, started}
+  ctl: null,
+  sample: null,
+  imageMax: 0,
+  downloads: null,
+};
+
+// ---------- Claude につなぐ ----------
+(async () => {
+  if (!window.claude?.use) { $("#noClaude").classList.remove("hidden"); return; }
+  try {
+    S.sample = await window.claude.use("sample");
+    if (S.sample) {
+      const lim = await S.sample.limits().catch(() => null);
+      S.imageMax = lim?.images?.maxCount ?? 0;
+    }
+  } catch { S.sample = null; }
+  if (!S.sample) $("#noClaude").classList.remove("hidden");
+  try { S.downloads = await window.claude.use("downloads"); } catch { S.downloads = null; }
+  render();
+})();
+
+const ERR = {
+  not_granted: "Claude の利用が許可されませんでした。もう一度ためすときは、確認画面で「許可」を選んでください。",
+  sampling_disabled: "このアカウントでは Claude を使えないようです。",
+  rate_limited: "Claude の利用が混み合っているか、利用上限に達しました。少し時間をおいてお試しください。",
+  session_expired: "ログインの有効期限が切れました。claude.ai に入り直してください。",
+  refused: "この資料は解説できませんでした。別の資料でお試しください。",
+  invalid_json: "解説の形がくずれてしまいました。もう一度お試しください。",
+  prompt_too_large: "資料が長すぎました。決算短信など、短めの資料でお試しください。",
+  image_rejected: "画像を読み込めませんでした。別の形式でお試しください。",
+  empty_completion: "解説が空でした。別の資料でお試しください。",
+};
+function errText(e) {
+  if (e instanceof Friendly) return e.message;
+  if (e?.code && ERR[e.code]) return ERR[e.code];
+  if (e?.code === "not_declared" || e?.code === "capability_disabled") return "この表示では Claude を使えません。claude.ai で開いてください。";
+  return "うまく解説できませんでした。もう一度お試しください。";
+}
+
+// ---------- ファイルを読む ----------
+const KW = ["損益計算書", "貸借対照表", "キャッシュ・フロー", "キャッシュフロー", "売上高", "営業収益", "営業利益", "経常利益", "当期純利益", "純資産", "総資産", "負債", "営業活動", "投資活動", "財務活動", "経営成績", "財政状態", "業績予想", "配当", "1株当たり", "セグメント"];
+const TEXT_BUDGET = 60000; // 文字数（日本語で約180KB）
+
+async function readFile(file, onStep) {
+  const name = file.name.toLowerCase();
+  if (file.type === "application/pdf" || name.endsWith(".pdf")) return readPdf(file, onStep);
+  if (/\.(xlsx|xls|csv)$/.test(name)) {
+    onStep("表を読み込んでいます…");
+    await loadScript(LIB.xlsx);
+    // CSV は文字コードを正しく扱うため文字列として渡す（そのまま渡すと日本語が化ける）
+    const wb = name.endsWith(".csv")
+      ? window.XLSX.read(await file.text(), { type: "string" })
+      : window.XLSX.read(await file.arrayBuffer(), { type: "array" });
+    let text = wb.SheetNames.map((s) => `## シート: ${s}\n${window.XLSX.utils.sheet_to_csv(wb.Sheets[s])}`).join("\n\n");
+    const cut = text.length > TEXT_BUDGET;
+    return { text: text.slice(0, TEXT_BUDGET), images: [], note: cut ? "表が長かったので、前半だけを読みました。" : "" };
+  }
+  if (/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
+    if (!S.imageMax) throw new Friendly("この表示では画像を読めません。PDFやExcelでお試しください。");
+    return { text: "", images: [file], note: "" };
+  }
+  if (/\.(txt|md|tsv)$/.test(name) || file.type.startsWith("text/")) {
+    const t = await file.text();
+    return { text: t.slice(0, TEXT_BUDGET), images: [], note: t.length > TEXT_BUDGET ? "文章が長かったので、前半だけを読みました。" : "" };
+  }
+  throw new Friendly("PDF・Excel・CSV・画像（PNG/JPEG）のどれかを選んでください。");
+}
+
+async function readPdf(file, onStep) {
+  onStep("PDFを開いています…");
+  await loadScript(LIB.pdfWorker); // 先に読むと、別スレッドなしで動く
+  await loadScript(LIB.pdf);
+  const lib = window.pdfjsLib;
+  lib.GlobalWorkerOptions.workerSrc = LIB.pdfWorker;
+  let doc;
+  try {
+    doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+  } catch {
+    throw new Friendly("PDFを開けませんでした。パスワード付きや壊れたPDFではないか確かめてください。");
+  }
+  const pages = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    onStep(`PDFの文字を読んでいます…（${i} / ${doc.numPages}ページ）`);
+    const tc = await (await doc.getPage(i)).getTextContent();
+    const text = tc.items.map((it) => (it.str ?? "") + (it.hasEOL ? "\n" : "")).join("").replace(/[ \t]+/g, " ").trim();
+    pages.push({ i, text });
+  }
+  const all = pages.map((p) => p.text).join("");
+  const useful = (all.match(/[぀-ヿ一-鿿0-9０-９]/g) || []).length;
+
+  // 文字がほとんど取れない（スキャンしたPDFなど）→ ページを画像にして見せる
+  if (useful < 30 * doc.numPages) {
+    if (!S.imageMax) throw new Friendly("このPDFは文字を読み取れませんでした（スキャンした画像のPDFかもしれません）。");
+    const n = Math.min(doc.numPages, S.imageMax);
+    const images = [];
+    for (let i = 1; i <= n; i++) {
+      onStep(`ページを画像にしています…（${i} / ${n}）`);
+      const page = await doc.getPage(i);
+      const vp0 = page.getViewport({ scale: 1 });
+      const vp = page.getViewport({ scale: 1400 / vp0.width });
+      const cv = document.createElement("canvas");
+      cv.width = vp.width; cv.height = vp.height;
+      await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+      images.push(await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.9)));
+    }
+    return { text: "", images, note: n < doc.numPages ? `文字を読み取れないPDFだったので、最初の${n}ページを画像として読みました。` : "" };
+  }
+
+  // 長すぎるときは、決算の大事な言葉が多いページを優先して残す
+  let chosen = pages;
+  let note = "";
+  const total = pages.reduce((s, p) => s + p.text.length, 0);
+  if (total > TEXT_BUDGET) {
+    const score = (t) => KW.reduce((s, k) => s + (t.split(k).length - 1), 0);
+    const ranked = pages.map((p) => ({ ...p, s: p.i <= 2 ? 1e9 : score(p.text) / Math.sqrt(p.text.length + 50) }))
+      .sort((x, y) => y.s - x.s);
+    let used = 0;
+    chosen = [];
+    for (const p of ranked) {
+      if (used + p.text.length > TEXT_BUDGET) continue;
+      chosen.push(p); used += p.text.length;
+    }
+    chosen.sort((x, y) => x.i - y.i);
+    note = `資料が長かったので、${doc.numPages}ページのうち決算の数字が多い${chosen.length}ページを中心に読みました。`;
+  }
+  return { text: chosen.map((p) => `--- p.${p.i} ---\n${p.text}`).join("\n\n"), images: [], note };
+}
+
+// ---------- Claude へのお願い ----------
+const RULES = `書き方のルール:
+- 中学2年生が読んで理解できる言葉を使う。専門用語を使うときは、すぐ後ろにかっこで言いかえる（例: 営業利益（本業でもうけたお金））。
+- 数字は資料に書かれているものだけを使い、書かれていない数字を作らない。計算した数字（利益率など）は「計算すると約◯%」のように示す。
+- よいところも気をつけたいところも正直に書く。不安をあおらない。`;
+
+const ANALYSIS_FORMAT = `{
+  "company_name": "会社名（わからなければ「この会社」）",
+  "period": "対象の期間（例: 2025年4月〜2026年3月。わからなければ「不明」）",
+  "one_line_summary": "会社の今を一言で。40字程度",
+  "analogy": "会社を身近なもの（お店・部活・お小遣いなど）にたとえた説明。150字程度",
+  "scores": [ {"name": "稼ぐ力", "score": 1〜5の整数（5が一番よい）, "reason": "理由。数字を1つ入れる"} ],  ← name は「稼ぐ力」「安全性」「成長性」「お金の流れ」の4つすべて
+  "key_numbers": [ {"label": "売上高", "value": "120億円", "change": "+8%（前年比。わからなければ空文字）", "meaning": "この数字が表すことを一文で"} ],  ← 4〜6個
+  "statements": [ {"kind": "損益計算書|貸借対照表|キャッシュフロー計算書", "nickname": "1年間の成績表 など", "explanation": "この表からわかること。200字程度", "points": ["この会社について読み取れること", ...2〜4個]} ],  ← 資料にある表だけ
+  "strengths": ["よいところ", ...2〜4個],
+  "concerns": ["気をつけたいところ", ...2〜4個],
+  "actions": [ {"title": "打ち手の名前", "why": "なぜ必要か。根拠の数字", "how": "具体的に何をするか", "priority": "すぐやる|半年以内|じっくり"} ],  ← 3〜5個
+  "glossary": [ {"term": "ことば", "meaning": "意味"} ],  ← 4〜8個
+  "data_notes": "読み取れなかった部分や前提にしたこと。なければ空文字"
+}`;
+
+function analysisPrompt(fileName, read) {
+  const src = read.images.length
+    ? `決算書「${fileName}」のページを画像で添付しています。画像の中の数字を読み取ってください。`
+    : `決算書「${fileName}」から取り出した文字です（表は列がずれていることがあります）:\n<document>\n${read.text}\n</document>`;
+  return `あなたは、決算書を中学生にもわかる言葉で説明する先生です。
+次の決算書を読み、会社の「今の状態」と「これからの打ち手」を解説してください。打ち手は、決算書の数字を根拠にした具体的なものにしてください。
+
+${RULES}
+- 前の年の数字があれば比べて、増えた・減ったを伝える。
+- 決算書として読めない資料なら、その旨を data_notes に書き、わかる範囲で埋める。
+- 投資をすすめたり、株価を予想したりはしない（投資目線は別に聞きます）。
+
+${src}
+
+答えは、次の形のJSONだけで返してください:
+${ANALYSIS_FORMAT}`;
+}
+
+function investPrompt(a, memo) {
+  return `あなたは、決算書を中学生にもわかる言葉で説明する先生です。
+次の会社の決算書の解説（JSON）をもとに、「この会社に投資（株を買うこと）を考えるなら、決算書からはどう見えるか」を中学生にもわかるように整理してください。
+
+${RULES}
+- 判断の材料は決算書の解説と、下の「株価などのメモ」だけ。メモにない株価や市場の情報を作らない。
+- 株価の上がり下がりを予想しない。「買うべき」「売るべき」と言い切らない。
+- verdict は、決算書から見た会社の体力と勢いをもとに選ぶ:
+  「前向きに検討できる」= もうける力・安全性・成長性のバランスがよい
+  「慎重に検討」= よいところと心配なところがまざっている
+  「今は見送りが無難」= もうけや財務に大きな心配がある
+- 株価や時価総額のメモがあれば、PER（株価が1年のもうけの何年分か）やPBR などの目安を、計算できる範囲で示す。なければ valuation に「株価がわからないので、割安か割高かは判断できません」と書く。
+
+会社の解説:
+${JSON.stringify(a)}
+
+株価などのメモ: ${memo ? memo : "（なし）"}
+
+答えは、次の形のJSONだけで返してください:
+{
+  "verdict": "前向きに検討できる|慎重に検討|今は見送りが無難",
+  "verdict_reason": "そう考えた理由。決算書の数字を2つ以上入れて、100字程度",
+  "plus": ["投資するうえでの魅力", ...2〜4個],
+  "minus": ["投資するうえでのリスク・心配", ...2〜4個],
+  "valuation": "株価から見た割安・割高の目安（メモがあれば計算して説明）",
+  "check_next": ["投資する前に、決算書以外で確かめたいこと", ...3〜5個],
+  "fit": "どんな考え方の人に向いている会社か。50字程度"
+}`;
+}
+
+function comparePrompt(a, b) {
+  return `あなたは、決算書を中学生にもわかる言葉で説明する先生です。
+2つの会社の決算書の解説（JSON）を「A社」「B社」として渡します。2社をくらべて、ちがいをやさしく説明してください。
+
+${RULES}
+- 渡された解説にある数字だけを使う。
+- どちらかを一方的に悪く言わず、それぞれのよさとちがいを公平に書く。
+- 業種・会社の大きさ・決算の時期がちがってくらべにくいときは、caution に書く。
+- 投資をすすめたり、株価を予想したりはしない。
+
+A社の解説:
+${JSON.stringify(a)}
+
+B社の解説:
+${JSON.stringify(b)}
+
+答えは、次の形のJSONだけで返してください:
+{
+  "headline": "2社のちがいを一言で。50字程度",
+  "analogy": "2社のちがいを身近なものにたとえた説明。150字程度",
+  "categories": [ {"name": "稼ぐ力", "winner": "A|B|引き分け", "reason": "両社の数字を1つずつ入れた理由"} ],  ← 「稼ぐ力」「安全性」「成長性」「お金の流れ」の4つすべて
+  "differences": [ {"topic": "くらべる観点", "a": "A社の場合", "b": "B社の場合"} ],  ← 3〜5個
+  "a_learns": ["A社がB社から学べること", ...2〜3個],
+  "b_learns": ["B社がA社から学べること", ...2〜3個],
+  "caution": "くらべるときの注意。なければ空文字"
+}`;
+}
+
+async function askJson(prompt, images, onChars) {
+  const opts = { modelTier: "default", signal: S.ctl.signal, onText: ({ text }) => onChars?.(text.length) };
+  if (images.length) opts.images = images;
+  const v = await S.sample.json(prompt, opts);
+  if (!v || typeof v !== "object") throw { code: "invalid_json" };
+  return v;
+}
+
+async function analyzeFile(file, label, setStep) {
+  const read = await readFile(file, (t) => setStep(`${label}${t}`));
+  setStep(`${label}決算書を読んで、やさしい言葉に直しています…`);
+  const a = await askJson(analysisPrompt(file.name, read), read.images, (n) => setStep(`${label}解説を書いています…（${n.toLocaleString()}文字）`));
+  if (read.note) a.data_notes = [read.note, a.data_notes].filter(Boolean).join(" ");
+  return a;
+}
+
+// ---------- 操作 ----------
+async function run(task) {
+  if (!S.sample) { showErr("このページは claude.ai の中で開くと使えます。"); return; }
+  S.ctl = new AbortController();
+  S.busy = { title: "準備しています…", sub: "", started: Date.now() };
+  showErr("");
+  render();
+  const tick = setInterval(paintBusy, 1000);
+  try {
+    S.view = await task();
+    S.invest = {}; S.tab = "A";
+    window.scrollTo({ top: 0 });
+  } catch (e) {
+    if (e?.code !== "cancelled") showErr(errText(e));
+  } finally {
+    clearInterval(tick);
+    S.busy = null; S.ctl = null;
+    render();
+  }
+}
+function setStep(t) { if (S.busy) { S.busy.title = t; paintBusy(); } }
+
+function startSingle(file) {
+  run(async () => {
+    S.busy.sub = `「${file.name}」を解説中。1〜3分ほどかかります。`;
+    return { kind: "single", a: await analyzeFile(file, "", setStep) };
+  });
+}
+function startCompare() {
+  const { A, B } = S.files;
+  if (!A || !B) return;
+  run(async () => {
+    S.busy.sub = "2社分なので、2〜5分ほどかかります。";
+    const steps = { A: "", B: "" };
+    const both = () => setStep(`A社: ${steps.A}\nB社: ${steps.B}`);
+    const [a, b] = await Promise.all([
+      analyzeFile(A, "", (t) => { steps.A = t; both(); }),
+      analyzeFile(B, "", (t) => { steps.B = t; both(); }),
+    ]);
+    setStep("2社をくらべています…");
+    const c = await askJson(comparePrompt(a, b), [], (n) => setStep(`2社をくらべています…（${n.toLocaleString()}文字）`));
+    return { kind: "compare", a, b, c };
+  });
+}
+
+async function startInvest(key) {
+  if (!S.sample) { S.invest[key] = { error: "このページは claude.ai の中で開くと使えます。" }; render(); return; }
+  const a = key === "B" ? S.view.b : S.view.a;
+  const memo = (document.getElementById(`memo-${key}`)?.value || "").trim().slice(0, 300);
+  S.investBusy[key] = true;
+  delete S.invest[key];
+  render();
+  const ctl = new AbortController();
+  try {
+    S.invest[key] = await S.sample.json(investPrompt(a, memo), { modelTier: "default", signal: ctl.signal });
+    S.invest[key].memo = memo;
+  } catch (e) {
+    S.invest[key] = { error: errText(e) };
+  } finally {
+    S.investBusy[key] = false;
+    render();
+  }
+}
+
+async function savePdf(btn) {
+  const status = $("#pdfStatus");
+  btn.disabled = true;
+  status.textContent = "PDFを作っています…";
+  const out = $("#out");
+  try {
+    await Promise.all([loadScript(LIB.h2c), loadScript(LIB.jspdf)]);
+    out.classList.add("pdf-mode");
+    const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
+    const M = 10, CW = 190, PH = 277;
+    let y = M;
+    const blocks = [...out.querySelectorAll("[data-b]")].filter((el) => el.offsetParent !== null);
+    for (let k = 0; k < blocks.length; k++) {
+      const el = blocks[k];
+      status.textContent = `PDFを作っています…（${k + 1} / ${blocks.length}）`;
+      if (el.dataset.b === "break" && y > M) { doc.addPage(); y = M; }
+      const cv = await window.html2canvas(el, { scale: 2, backgroundColor: "#ffffff", logging: false });
+      const pxmm = cv.width / CW;
+      let rest = cv.height, sy = 0;
+      if (rest / pxmm <= PH && y + rest / pxmm > M + PH) { doc.addPage(); y = M; }
+      while (rest > 0) {
+        const room = Math.floor((M + PH - y) * pxmm);
+        if (room < 80) { doc.addPage(); y = M; continue; }
+        const take = Math.min(room, rest);
+        const part = document.createElement("canvas");
+        part.width = cv.width; part.height = take;
+        part.getContext("2d").drawImage(cv, 0, sy, cv.width, take, 0, 0, cv.width, take);
+        doc.addImage(part.toDataURL("image/jpeg", 0.9), "JPEG", M, y, CW, take / pxmm);
+        y += take / pxmm + 3; sy += take; rest -= take;
+      }
+    }
+    out.classList.remove("pdf-mode");
+    const v = S.view;
+    const name = v.kind === "single" ? v.a.company_name : `${v.a.company_name}と${v.b.company_name}の比較`;
+    const file = `けっさんワカル_${String(name).replace(/[\\/:*?"<>|（）()]/g, "").slice(0, 60)}.pdf`;
+    status.textContent = "保存の確認をしています…";
+    await S.downloads.save({ filename: file, data: doc.output("blob") });
+    status.textContent = "PDFを保存しました。";
+  } catch (e) {
+    out.classList.remove("pdf-mode");
+    status.textContent = e?.code === "declined" ? "保存を取りやめました。" : e instanceof Friendly ? e.message : "PDFを保存できませんでした。";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function showErr(t) { const el = $("#err"); el.textContent = t; el.classList.toggle("hidden", !t); }
+
+// ---------- 画面を描く ----------
+function dropHtml(key, compact) {
+  const f = key ? S.files[key] : null;
+  const chip = key ? `<span class="chip ${key === "B" ? "b" : ""}">${key}社</span>` : "";
+  const body = f
+    ? `<div class="drop-icon">✅</div><p class="drop-title">${h(f.name)}</p><p class="drop-sub">クリックで選び直す</p>`
+    : `<div class="drop-icon">📄</div><p class="drop-title">ここに決算書をドラッグ＆ドロップ</p><p class="drop-sub">またはクリックして選ぶ（PDF・Excel・CSV・画像）</p>`;
+  return `<div class="drop ${compact ? "compact" : ""} ${f ? "has" : ""}" data-drop="${key || "single"}" role="button" tabindex="0">${chip}${body}</div>`;
+}
+
+function paintBusy() {
+  const b = S.busy;
+  if (!b) return;
+  const sec = Math.floor((Date.now() - b.started) / 1000);
+  const el = $("#busyTitle");
+  if (el) {
+    el.textContent = b.title;
+    $("#busySub").textContent = `${b.sub}（${Math.floor(sec / 60)}分${String(sec % 60).padStart(2, "0")}秒）`;
+  }
+}
+
+function renderInput() {
+  document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === S.mode));
+  document.querySelectorAll("[data-mode]").forEach((b) => (b.disabled = !!S.busy));
+  $("#sampleBtn").textContent = `まずはサンプルの${S.mode === "single" ? "解説" : "比較"}を見てみる →`;
+  $("#sampleBtn").classList.toggle("hidden", !!S.busy);
+  if (S.busy) {
+    $("#dropArea").innerHTML = `<div class="busy"><div class="spinner"></div><p class="drop-title" id="busyTitle" style="white-space:pre-line"></p><p class="drop-sub" id="busySub"></p><button class="ghost" data-act="stop" style="margin-top:12px">やめる</button></div>`;
+    paintBusy();
+  } else if (S.mode === "single") {
+    $("#dropArea").innerHTML = dropHtml(null, false);
+  } else {
+    const ready = S.files.A && S.files.B;
+    $("#dropArea").innerHTML = `<div class="pair">${dropHtml("A", true)}${dropHtml("B", true)}</div>
+      <button class="primary" data-act="compare" ${ready ? "" : "disabled"}>${ready ? "2社をくらべる" : "2社の決算書を選んでください"}</button>`;
+  }
+}
+
+const stars = (n) => { n = clamp(n); return `<span class="stars" aria-label="5点中${n}点">${"★".repeat(n)}<i>${"★".repeat(5 - n)}</i></span>`; };
+const clamp = (n) => Math.max(1, Math.min(5, Math.round(Number(n) || 1)));
+const chgClass = (c) => (/^[+＋]/.test(c) || c.includes("増") ? "up" : /^[-−▲△]/.test(c) || c.includes("減") ? "down" : "");
+const PRIO = ["すぐやる", "半年以内", "じっくり"];
+
+function analysisHtml(a, key) {
+  return `<div class="result">
+  <section class="card summary" data-b>
+    <p class="eyebrow">${h(a.period)}</p>
+    <h2>${h(a.company_name)}</h2>
+    <p class="one-line">${h(a.one_line_summary)}</p>
+    <div class="analogy"><span class="tag">たとえるなら…</span><p>${h(a.analogy)}</p></div>
+  </section>
+  <section data-b>
+    <h3 class="st">🩺 会社の健康診断</h3>
+    <div class="grid">${arr(a.scores).map((s) => `<div class="card score">
+      <div class="score-head"><span>${h(s.name)}</span>${stars(s.score)}</div>
+      <div class="bar"><div class="lv${clamp(s.score)}" style="width:${clamp(s.score) * 20}%"></div></div>
+      <p>${h(s.reason)}</p></div>`).join("")}</div>
+  </section>
+  <section data-b>
+    <h3 class="st">🔢 大事な数字</h3>
+    <div class="grid wide">${arr(a.key_numbers).map((n) => `<div class="card">
+      <p class="num-label">${h(n.label)}</p>
+      <p class="num-value">${h(n.value)}${n.change ? `<span class="chg ${chgClass(String(n.change))}">${h(n.change)}</span>` : ""}</p>
+      <p class="num-meaning">${h(n.meaning)}</p></div>`).join("")}</div>
+  </section>
+  <section>
+    <h3 class="st" data-b>📚 決算書を分解すると</h3>
+    ${arr(a.statements).map((s) => `<div class="card stmt" data-b>
+      <h4>${h(s.nickname)} <small>（${h(s.kind)}）</small></h4>
+      <p>${h(s.explanation)}</p>
+      <ul>${arr(s.points).map((p) => `<li>${h(p)}</li>`).join("")}</ul></div>`).join("")}
+  </section>
+  <section class="two" data-b>
+    <div class="card good"><h3>👍 よいところ</h3><ul>${arr(a.strengths).map((s) => `<li>${h(s)}</li>`).join("")}</ul></div>
+    <div class="card warn"><h3>👀 気をつけたいところ</h3><ul>${arr(a.concerns).map((s) => `<li>${h(s)}</li>`).join("")}</ul></div>
+  </section>
+  <section>
+    <h3 class="st" data-b>🚀 これからの打ち手</h3>
+    <ol class="acts">${arr(a.actions).map((x, i) => {
+      const p = Math.max(0, PRIO.indexOf(x.priority));
+      return `<li class="card act" data-b><div class="act-head"><span class="no">${i + 1}</span><span class="act-title">${h(x.title)}</span><span class="prio p${p}">${h(x.priority)}</span></div>
+      <p><b>なぜ？</b> ${h(x.why)}</p><p><b>どうやる？</b> ${h(x.how)}</p></li>`;
+    }).join("")}</ol>
+  </section>
+  ${investHtml(key)}
+  <section data-b>
+    <h3 class="st">📖 ことば辞典</h3>
+    <dl class="card gloss">${arr(a.glossary).map((g) => `<div><dt>${h(g.term)}</dt><dd>${h(g.meaning)}</dd></div>`).join("")}</dl>
+  </section>
+  ${a.data_notes ? `<p class="notes" data-b>📝 ${h(a.data_notes)}</p>` : ""}
+</div>`;
+}
+
+const LIGHT = { "前向きに検討できる": "g", "慎重に検討": "y", "今は見送りが無難": "r" };
+function investHtml(key) {
+  const r = S.invest[key];
+  const busy = S.investBusy[key];
+  const head = `<h3>💰 この会社に投資してもいい？</h3>
+    <p class="lead2">決算書から見た「投資するならここを見る」を整理します。株価や時価総額がわかれば入れてください（割安か割高かの目安も出します）。</p>`;
+  if (r && !r.error) {
+    const lamp = LIGHT[r.verdict] || "y";
+    return `<section class="card invest" data-b>
+      ${head.replace(/<p class="lead2">.*<\/p>/s, `<p class="lead2">決算書から見た、投資目線のチェック${r.memo ? `（メモ: ${h(r.memo)}）` : ""}</p>`)}
+      <div class="verdict"><span class="signal" aria-hidden="true"><span class="${lamp === "r" ? "on r" : ""}"></span><span class="${lamp === "y" ? "on y" : ""}"></span><span class="${lamp === "g" ? "on g" : ""}"></span></span><b>${h(r.verdict)}</b></div>
+      <p>${h(r.verdict_reason)}</p>
+      <div class="two">
+        <div class="card good"><h3>✨ 投資するうえでの魅力</h3><ul>${arr(r.plus).map((s) => `<li>${h(s)}</li>`).join("")}</ul></div>
+        <div class="card warn"><h3>⚠️ リスク・心配なところ</h3><ul>${arr(r.minus).map((s) => `<li>${h(s)}</li>`).join("")}</ul></div>
+      </div>
+      <div class="valuation"><b>📏 株価から見た目安</b><p>${h(r.valuation)}</p></div>
+      <p><b>🔎 投資する前に確かめたいこと</b></p>
+      <ul>${arr(r.check_next).map((s) => `<li>${h(s)}</li>`).join("")}</ul>
+      <p><b>🙋 向いている人：</b>${h(r.fit)}</p>
+      <p class="disclaimer">これは決算書だけをもとにした「考えるための材料」で、投資をすすめるものではありません。株価は決算書以外のこと（景気・ニュース・人気）でも大きく動きます。実際に投資するときは、最新の株価や会社の発表を確かめ、無理のない金額で、ご自身の判断で行ってください。</p>
+      <button class="ghost no-pdf" data-act="invest-reset" data-key="${key}">条件を変えてもう一度</button>
+    </section>`;
+  }
+  return `<section class="card invest no-pdf" data-b>
+    ${head}
+    <div class="inv-form">
+      <input id="memo-${key}" placeholder="例: 株価1,250円、時価総額500億円（わからなければ空でOK）" maxlength="300" ${busy ? "disabled" : ""}>
+      <button class="primary" data-act="invest" data-key="${key}" ${busy ? "disabled" : ""}>${busy ? "考えています…（1分ほど）" : "投資目線でチェック"}</button>
+    </div>
+    ${r?.error ? `<p class="err">⚠️ ${h(r.error)}</p>` : ""}
+  </section>`;
+}
+
+function compareHtml(v) {
+  const { a, b, c } = v;
+  const sc = (x, n) => arr(x.scores).find((s) => s.name === n)?.score;
+  return `<div class="result">
+  <section class="card summary" data-b>
+    <div class="vs"><span class="co co-a">A　${h(a.company_name)}</span><span class="vs-mark">VS</span><span class="co co-b">B　${h(b.company_name)}</span></div>
+    <p class="one-line">${h(c.headline)}</p>
+    <div class="analogy"><span class="tag">たとえるなら…</span><p>${h(c.analogy)}</p></div>
+  </section>
+  <section data-b>
+    <h3 class="st">🏆 健康診断くらべ</h3>
+    <div class="card tw"><table class="stack"><thead><tr><th>項目</th><th class="ca">A社</th><th class="cb">B社</th><th>理由</th></tr></thead><tbody>
+    ${arr(c.categories).map((k) => {
+      const sa = sc(a, k.name), sb = sc(b, k.name);
+      return `<tr><th>${h(k.name)}</th>
+        <td data-l="A社" class="${k.winner === "A" ? "win" : ""}">${sa != null ? stars(sa) : ""}${k.winner === "A" ? '<span class="crown">勝ち</span>' : ""}</td>
+        <td data-l="B社" class="${k.winner === "B" ? "win" : ""}">${sb != null ? stars(sb) : ""}${k.winner === "B" ? '<span class="crown">勝ち</span>' : ""}</td>
+        <td data-l="理由" style="font-size:14px">${k.winner === "引き分け" ? '<span class="draw">引き分け</span>' : ""}${h(k.reason)}</td></tr>`;
+    }).join("")}</tbody></table></div>
+  </section>
+  <section data-b>
+    <h3 class="st">🔢 大事な数字くらべ</h3>
+    <div class="two">${[a, b].map((x, i) => `<div class="card nl ${i ? "bt-b" : "bt-a"}"><h4>${i ? "B" : "A"}　${h(x.company_name)}</h4><dl>
+      ${arr(x.key_numbers).map((n) => `<div><dt>${h(n.label)}</dt><dd>${h(n.value)}${n.change ? ` <small>（${h(n.change)}）</small>` : ""}</dd></div>`).join("")}</dl></div>`).join("")}</div>
+  </section>
+  <section data-b>
+    <h3 class="st">🔍 ここがちがう</h3>
+    <div class="card tw"><table class="stack"><thead><tr><th>観点</th><th class="ca">A社</th><th class="cb">B社</th></tr></thead><tbody>
+    ${arr(c.differences).map((d) => `<tr><th>${h(d.topic)}</th><td data-l="A社">${h(d.a)}</td><td data-l="B社">${h(d.b)}</td></tr>`).join("")}
+    </tbody></table></div>
+  </section>
+  <section class="two" data-b>
+    <div class="card bt-a"><h3>💡 A社がB社から学べること</h3><ul>${arr(c.a_learns).map((s) => `<li>${h(s)}</li>`).join("")}</ul></div>
+    <div class="card bt-b"><h3>💡 B社がA社から学べること</h3><ul>${arr(c.b_learns).map((s) => `<li>${h(s)}</li>`).join("")}</ul></div>
+  </section>
+  ${c.caution ? `<p class="notes" data-b>📝 ${h(c.caution)}</p>` : ""}
+  <section>
+    <h3 class="st" data-b>📄 それぞれの会社の解説と投資目線</h3>
+    <div class="tabs no-pdf" role="tablist">
+      <button role="tab" class="${S.tab === "A" ? "on" : ""}" data-act="tab" data-key="A">A　${h(a.company_name)}</button>
+      <button role="tab" class="${S.tab === "B" ? "on" : ""}" data-act="tab" data-key="B">B　${h(b.company_name)}</button>
+    </div>
+    <div class="panel ${S.tab === "A" ? "" : "off"}"><div class="pdf-only" data-b="break"><h3 class="st">A社の解説</h3></div>${analysisHtml(a, "A")}</div>
+    <div class="panel ${S.tab === "B" ? "" : "off"}"><div class="pdf-only" data-b="break"><h3 class="st">B社の解説</h3></div>${analysisHtml(b, "B")}</div>
+  </section>
+</div>`;
+}
+
+function render() {
+  const v = S.view;
+  $("#input").classList.toggle("hidden", !!v);
+  $("#heroText").classList.toggle("hidden", !!v);
+  $("#hero").classList.toggle("small", !!v);
+  $("#out").classList.toggle("hidden", !v);
+  if (!v) { renderInput(); return; }
+  // 入力中のメモは描き直しで消えないように控えておく
+  const memos = {};
+  document.querySelectorAll("[id^=memo-]").forEach((el) => (memos[el.id] = el.value));
+  const pdfBtn = S.downloads ? `<button class="primary" data-act="pdf">📥 PDFで保存</button>` : "";
+  $("#out").innerHTML = `
+    <div class="toolbar no-pdf"><button class="ghost" data-act="back">← もどる</button><div class="right"><span class="status" id="pdfStatus" aria-live="polite"></span>${pdfBtn}</div></div>
+    <div class="pdf-only" data-b><div class="logo">📊 けっさんワカル</div></div>
+    ${v.kind === "single" ? analysisHtml(v.a, "A") : compareHtml(v)}
+    <p class="notes pdf-only" data-b style="margin-top:16px">この解説はAIが作ったもので、まちがいをふくむことがあります。投資の判断は、ご自身の責任で行ってください。</p>
+    <div class="bottom no-pdf">${pdfBtn}<button class="ghost" data-act="back">別の決算書を解説する</button></div>`;
+  for (const [id, val] of Object.entries(memos)) { const el = document.getElementById(id); if (el) el.value = val; }
+}
+
+// ---------- イベント ----------
+let pickFor = null;
+const picker = $("#picker");
+picker.addEventListener("change", () => {
+  const f = picker.files?.[0];
+  picker.value = "";
+  if (f) gotFile(pickFor, f);
+});
+function gotFile(target, f) {
+  if (S.busy) return;
+  if (target === "single") startSingle(f);
+  else { S.files[target] = f; showErr(""); render(); }
+}
+
+document.addEventListener("click", (e) => {
+  const drop = e.target.closest("[data-drop]");
+  if (drop && !S.busy) { pickFor = drop.dataset.drop; picker.click(); return; }
+  const btn = e.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "mode") { S.mode = btn.dataset.mode; showErr(""); render(); }
+  else if (act === "sample") {
+    S.invest = {}; S.tab = "A";
+    S.view = S.mode === "single" ? { kind: "single", a: SAMPLES.A } : { kind: "compare", a: SAMPLES.A, b: SAMPLES.B, c: SAMPLES.C };
+    S.invest.A = SAMPLES.INV;
+    render(); window.scrollTo({ top: 0 });
+  }
+  else if (act === "compare") startCompare();
+  else if (act === "stop") S.ctl?.abort();
+  else if (act === "back") { S.view = null; render(); window.scrollTo({ top: 0 }); }
+  else if (act === "tab") { S.tab = btn.dataset.key; render(); }
+  else if (act === "invest") startInvest(btn.dataset.key);
+  else if (act === "invest-reset") { delete S.invest[btn.dataset.key]; render(); }
+  else if (act === "pdf") savePdf(btn);
+});
+document.addEventListener("keydown", (e) => {
+  const drop = e.target.closest?.("[data-drop]");
+  if (drop && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pickFor = drop.dataset.drop; picker.click(); }
+});
+document.addEventListener("dragover", (e) => {
+  const drop = e.target.closest?.("[data-drop]");
+  e.preventDefault();
+  document.querySelectorAll(".drop.over").forEach((d) => d !== drop && d.classList.remove("over"));
+  drop?.classList.add("over");
+});
+document.addEventListener("dragleave", (e) => e.target.closest?.("[data-drop]")?.classList.remove("over"));
+document.addEventListener("drop", (e) => {
+  e.preventDefault();
+  const drop = e.target.closest?.("[data-drop]");
+  if (!drop) return;
+  drop.classList.remove("over");
+  const f = e.dataTransfer?.files?.[0];
+  if (f) gotFile(drop.dataset.drop, f);
+});
+
+render();
+}
+</script>
+</body>
+</html>

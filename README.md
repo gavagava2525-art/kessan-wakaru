@@ -1,5 +1,7 @@
 # けっさんワカル 📊
 
+**すぐ使えるURL（Claude 上で動く版）:** https://claude.ai/artifact/Gemr4PezaWN43LeGTgNRFA
+
 決算書（PDF・Excel・CSV・画像）をアップロードするだけで、
 **中学生にもわかる言葉**で「会社の今」と「これからの打ち手」を解説するWebアプリです。
 
@@ -12,6 +14,13 @@
 - よいところ / 気をつけたいところ
 - これからの打ち手（根拠の数字・やり方・優先度つき）
 - ことば辞典
+
+### 💰 この会社に投資してもいい？
+
+解説のあとに「投資目線でチェック」ボタンがあります。株価や時価総額のメモ（任意）を入れると、
+決算書から見た判定（前向きに検討できる／慎重に検討／今は見送りが無難）を信号で示し、
+魅力・リスク・株価から見た割安／割高の目安・投資前に確かめたいこと・向いている人を整理します。
+株価の予想や「買うべき」の断定はせず、考えるための材料として示します。
 
 ### 2社をくらべる
 
@@ -29,10 +38,22 @@
 - `app/api/analyze/route.ts` が1社分のファイルを受け取り、Claude API（`claude-opus-5-5`）に渡して
   構造化出力（`lib/schema.ts` のスキーマ）で解説を作ります
   - PDF・画像はそのままAIが読み取り、Excel/CSVは表をテキストにして渡します
+- `app/api/invest/route.ts` が投資目線のチェック（`InvestSchema`）を作ります
 - `app/api/compare/route.ts` が2社分の解説を受け取り、くらべた解説（`CompareSchema`）を作ります
 - 「サンプルの解説／比較を見てみる」で、APIを使わずに画面を確かめられます（架空の会社）
 
-## 動かし方
+## 2つの版
+
+| | Claude 上で動く版（`artifact/`） | Next.js 版（`app/` など） |
+|---|---|---|
+| 開き方 | 上のURLを開くだけ | 自分でサーバーに置く |
+| AIの費用 | 見る人自身の Claude の利用枠 | サーバーの `ANTHROPIC_API_KEY` |
+| ファイルの読み方 | ブラウザの中で PDF・Excel を文字にして渡す（スキャンPDFは画像で渡す） | PDF をそのまま AI に渡す |
+
+Claude 上で動く版は `artifact/index.src.html` を編集し、
+`node --experimental-strip-types artifact/build.mjs` でサンプルを埋め込んだ `artifact/index.html` を作ります。
+
+## 動かし方（Next.js 版）
 
 ```bash
 npm install

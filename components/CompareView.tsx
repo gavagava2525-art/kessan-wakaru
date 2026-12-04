@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import type { Analysis, Comparison } from "../lib/schema";
+import type { Analysis, Comparison, Invest } from "../lib/schema";
 import { AnalysisView, Stars } from "./AnalysisView";
 
-type Props = { a: Analysis; b: Analysis; comparison: Comparison };
+type Props = { a: Analysis; b: Analysis; comparison: Comparison; investA?: Invest };
 
 // 2社の比較結果と、それぞれの解説を表示する。
-export function CompareView({ a, b, comparison: c }: Props) {
+export function CompareView({ a, b, comparison: c, investA }: Props) {
   const [tab, setTab] = useState<"A" | "B">("A");
   const scoreOf = (x: Analysis, name: string) => x.scores.find((s) => s.name === name)?.score;
 
@@ -125,7 +125,7 @@ export function CompareView({ a, b, comparison: c }: Props) {
       {c.caution && <p className="notes">📝 {c.caution}</p>}
 
       <section>
-        <h3 className="section-title">📄 それぞれの会社の解説</h3>
+        <h3 className="section-title">📄 それぞれの会社の解説と投資目線</h3>
         <div className="tabs no-print" role="tablist">
           <button role="tab" aria-selected={tab === "A"} className={tab === "A" ? "on" : ""} onClick={() => setTab("A")}>
             A　{a.company_name}
@@ -136,7 +136,7 @@ export function CompareView({ a, b, comparison: c }: Props) {
         </div>
         {/* 画面ではタブで切り替え、印刷（PDF保存）では両方を出す */}
         <div className={`tab-panel ${tab === "A" ? "" : "inactive"}`}>
-          <AnalysisView analysis={a} />
+          <AnalysisView analysis={a} invest={investA} />
         </div>
         <div className={`tab-panel page-break ${tab === "B" ? "" : "inactive"}`}>
           <AnalysisView analysis={b} />

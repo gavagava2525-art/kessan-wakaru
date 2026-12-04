@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Analysis, Comparison } from "../lib/schema";
-import { SAMPLE, SAMPLE_B, SAMPLE_COMPARISON } from "../lib/sample";
+import type { Analysis, Comparison, Invest } from "../lib/schema";
+import { SAMPLE, SAMPLE_B, SAMPLE_COMPARISON, SAMPLE_INVEST } from "../lib/sample";
 import { AnalysisView } from "../components/AnalysisView";
 import { CompareView } from "../components/CompareView";
 import { DropZone } from "../components/DropZone";
@@ -11,8 +11,8 @@ type Mode = "single" | "compare";
 
 type View =
   | { kind: "input" }
-  | { kind: "single"; analysis: Analysis }
-  | { kind: "compare"; a: Analysis; b: Analysis; comparison: Comparison };
+  | { kind: "single"; analysis: Analysis; invest?: Invest }
+  | { kind: "compare"; a: Analysis; b: Analysis; comparison: Comparison; investA?: Invest };
 
 const STEPS = [
   "決算書を読んでいます…",
@@ -132,7 +132,7 @@ export default function Home() {
               決算書を、<span className="mark">中学生にもわかる言葉</span>で。
             </h1>
             <p className="lead">
-              ファイルをアップロードするだけ。会社の「今」と「これからやるべきこと」を、
+              ファイルをアップロードするだけ。会社の「今」と「これからやるべきこと」、そして「投資するならどう見る？」まで、
               たとえ話や点数でやさしく解説します。
             </p>
           </>
@@ -192,8 +192,8 @@ export default function Home() {
               onClick={() =>
                 setView(
                   mode === "single"
-                    ? { kind: "single", analysis: SAMPLE }
-                    : { kind: "compare", a: SAMPLE, b: SAMPLE_B, comparison: SAMPLE_COMPARISON },
+                    ? { kind: "single", analysis: SAMPLE, invest: SAMPLE_INVEST }
+                    : { kind: "compare", a: SAMPLE, b: SAMPLE_B, comparison: SAMPLE_COMPARISON, investA: SAMPLE_INVEST },
                 )
               }
             >
@@ -215,8 +215,10 @@ export default function Home() {
             <button className="ghost" onClick={reset}>← もどる</button>
             <button className="primary small" onClick={savePdf}>📥 PDFで保存</button>
           </div>
-          {view.kind === "single" && <AnalysisView analysis={view.analysis} />}
-          {view.kind === "compare" && <CompareView a={view.a} b={view.b} comparison={view.comparison} />}
+          {view.kind === "single" && <AnalysisView analysis={view.analysis} invest={view.invest} />}
+          {view.kind === "compare" && (
+            <CompareView a={view.a} b={view.b} comparison={view.comparison} investA={view.investA} />
+          )}
           <div className="center bottom-actions no-print">
             <button className="primary" onClick={savePdf}>📥 PDFで保存</button>
             <button className="ghost" onClick={reset}>別の決算書を解説する</button>

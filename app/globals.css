@@ -234,3 +234,25 @@ footer { margin-top: 48px; color: var(--sub); font-size: 12px; text-align: cente
   .result { gap: 18px; }
   footer { margin-top: 18px; }
 }
+
+/* ---- 投資目線のチェック ---- */
+.invest { border: 2px solid var(--blue); background: linear-gradient(#eaf1fd, var(--card) 140px); }
+.invest h3 { margin: 0 0 4px; font-size: 21px; }
+.invest-lead { margin: 0 0 14px; color: var(--sub); font-size: 14px; }
+.invest-form { display: flex; gap: 8px; flex-wrap: wrap; }
+.invest-form input {
+  flex: 1 1 260px; font-size: 16px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+}
+.verdict { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 4px 0 12px; }
+.verdict b { font-size: 22px; }
+.signal { display: flex; gap: 6px; background: #2b2f36; padding: 8px 10px; border-radius: 999px; }
+.signal span { width: 22px; height: 22px; border-radius: 50%; background: #4a4f57; }
+.signal .on.g { background: #33c27f; box-shadow: 0 0 10px #33c27f; }
+.signal .on.y { background: #f5b82e; box-shadow: 0 0 10px #f5b82e; }
+.signal .on.r { background: #ef5350; box-shadow: 0 0 10px #ef5350; }
+.valuation { background: #f1ece4; border-radius: 14px; padding: 12px 16px; margin: 12px 0; }
+.valuation p { margin: 4px 0 0; }
+.disclaimer { font-size: 13px; color: var(--sub); border-top: 1px dashed var(--line); padding-top: 10px; margin: 14px 0 0; }
+.invest .two-col { margin-top: 8px; }
+.invest > .ghost { margin-top: 12px; }
